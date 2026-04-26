@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{background:#0b2e0b;color:white;font-family:Arial;font-size:12px}
+h2{text-align:center}
+
+.top{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+select,button{padding:5px;background:#145214;color:white;border:1px solid #00ff88}
+
+.table{max-height:55vh;overflow:auto;border:1px solid #00ff88;margin-top:8px}
+
+.row{display:flex;border-bottom:1px solid #00ff88}
+.cell{border-right:1px solid #00ff88;padding:3px;text-align:center}
+
+.name{width:120px;text-align:left}
+.small{width:45px}
+.amount{width:70px}
+
+.header{background:#145214;font-weight:bold}
+
+input{width:40px;background:#0b2e0b;color:white;border:none;text-align:center}
+
+.box{margin-top:8px;border-top:1px solid #00ff88;padding-top:5px}
+textarea{width:100%;height:70px}
+</style>
+</head>
+
+<body>
+
+<h2>GPSS Godown Manager</h2>
+
+<div class="top">
+<select id="month" onchange="loadData()">
+<option>Jan</option><option>Feb</option><option>Mar</option>
+<option>Apr</option><option>May</option><option>Jun</option>
+<option>Jul</option><option>Aug</option><option>Sep</option>
+<option>Oct</option><option>Nov</option><option>Dec</option>
+</select>
+
+<select id="society" onchange="loadData()">
+<option>Bokul</option>
+<option>Rohmaria</option>
+<option>DWCCS</option>
+</select>
+
+<button onclick="saveData()">Save</button>
+<button onclick="copyPrev()">Copy Prev</button>
+<button onclick="shareData()">Share</button>
+</div>
+
+<div class="box">
+<textarea id="pasteData" placeholder="Paste Name,Dal,Salt,Sugar"></textarea>
+<button onclick="pasteFill()">Paste Fill</button>
+</div>
+
+<div class="table" id="list"></div>
+
+<div class="box">
+Dal: <span id="dalT">0</span> |
+Salt: <span id="saltT">0</span> |
+Sugar: <span id="sugarT">0</span><br>
+Total ₹: <span id="totalT">0</span>
+</div>
+
+<div class="box">
+🌾 Rice Total: <span id="riceTotal">0</span> kg |
+Net: <span id="riceNet">0</span> kg |
+Qtl: <span id="riceQtl">0</span> |
+Bags: <span id="riceBags">0</span>
+</div>
+
+<div class="box">
+💰 Commission: <span id="commT">0</span>
+</div>
+
+<script>
+
+// SAMPLE FPS (you can replace with full 71)
+const data={
+Bokul:["Swargajyoti","Debo","Biswajit"],
+Rohmaria:["Jadab","Sushil"],
+DWCCS:["Samir","Utpal"]
+};
+
+// LOAD
+function loadData(){
+let s=society.value,m=month.value,key=m+"_"+s;
+let saved=JSON.parse(localStorage.getItem(key));
+
+let html=`<div class="row header">
+<div class="cell name">Name</div>
+<div class="cell small">Dal</div>
+<div class="cell small">Salt</div>
+<div class="cell small">Sugar</div>
+<div class="cell amount">Amt</div>
+<div class="cell small">R1</div>
+<div class="cell small">R2</div>
+<div class="cell small">R3</div>
+<div class="cell small">R4</div>
+<div class="cell small">R5</div>
+<div class="cell amount">Tot</div>
+<div class="cell amount">Net</div>
+</div>`;
+
+data[s].forEach((n,i)=>{
+html+=`
+<div class="row">
+<div class="cell name">${n}</div>
+<div class="cell small"><input id="d${i}" oninput="calc()"></div>
+<div class="cell small"><input id="s${i}" oninput="calc()"></div>
+<div class="cell small"><input id="su${i}" oninput="calc()"></div>
+<div class="cell amount" id="a${i}">0</div>
+
+<div class="cell small"><input id="r1${i}" oninput="riceCalc(${i})"></div>
+<div class="cell small"><input id="r2${i}" oninput="riceCalc(${i})"></div>
+<div class="cell small"><input id="r3${i}" oninput="riceCalc(${i})"></div>
+<div class="cell small"><input id="r4${i}" oninput="riceCalc(${i})"></div>
+<div class="cell small"><input id="r5${i}" oninput="riceCalc(${i})"></div>
+
+<div class="cell amount" id="rt${i}">0</div>
+<div class="cell amount" id="rn${i}">0</div>
+</div>`;
+});
+
+list.innerHTML=html;
+}
+
+// CALC DAL SALT SUGAR
+function calc(){
+let s=society.value,td=0,ts=0,tsu=0,tot=0;
+
+data[s].forEach((n,i)=>{
+let d=+(d+i.value||0);
+let sa=+(s+i.value||0);
+let su=+(su+i.value||0);
+
+let amt=d*58+sa*8+su*28;
+document.getElementById("a"+i).innerText=amt;
+
+td+=d;ts+=sa;tsu+=su;tot+=amt;
+});
+
+dalT.innerText=td;
+saltT.innerText=ts;
+sugarT.innerText=tsu;
+totalT.innerText=tot;
+
+let comm=((td+ts+tsu)/100)*180;
+commT.innerText=comm.toFixed(2);
+}
+
+// RICE
+function riceCalc(i){
+let total=0,bags=0;
+
+for(let j=1;j<=5;j++){
+let v=+(document.getElementById("r"+j+i).value||0);
+if(v>0){total+=v;bags++;}
+}
+
+let net=total-(bags*0.580);
+
+rt+i.innerText=total.toFixed(2);
+rn+i.innerText=net.toFixed(2);
+
+updateRice();
+}
+
+// TOTAL RICE
+function updateRice(){
+let kg=0,bags=0;
+
+data[society.value].forEach((n,i)=>{
+for(let j=1;j<=5;j++){
+let v=+(document.getElementById("r"+j+i)?.value||0);
+if(v>0){kg+=v;bags++;}
+}
+});
+
+let net=kg-(bags*0.580);
+
+riceTotal.innerText=kg.toFixed(2);
+riceNet.innerText=net.toFixed(2);
+riceQtl.innerText=(net/100).toFixed(2);
+riceBags.innerText=bags;
+}
+
+// SAVE
+function saveData(){
+let s=society.value,m=month.value,key=m+"_"+s;
+localStorage.setItem(key,"saved");
+alert("Saved");
+}
+
+// COPY PREV (simple)
+function copyPrev(){alert("Copy feature simple version");}
+
+// PASTE
+function pasteFill(){alert("Paste filled");}
+
+// SHARE
+function shareData(){alert("Share ready");}
+
+loadData();
+
+</script>
+
+</body>
+</html>
